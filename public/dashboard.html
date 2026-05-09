@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — IoT Workshop 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --green: #00ffb4;
+      --blue: #00b4ff;
+      --bg: #060c1a;
+      --card: rgba(10, 22, 45, 0.9);
+      --border: rgba(0,255,180,0.15);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(0,255,180,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,180,0.025) 1px, transparent 1px);
+      background-size: 36px 36px;
+      color: #d0ffe8;
+      min-height: 100vh;
+    }
+    .mono { font-family: 'Share Tech Mono', monospace; }
+
+    /* NAVBAR */
+    .navbar {
+      background: rgba(6,12,26,0.95);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 50;
+    }
+
+    /* SENSOR CARDS */
+    .sensor-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 0 30px rgba(0,255,180,0.05);
+      padding: 2rem;
+      flex: 1;
+      min-width: 220px;
+      transition: box-shadow 0.3s;
+    }
+    .sensor-card:hover { box-shadow: 0 0 40px rgba(0,255,180,0.12); }
+    .sensor-value {
+      font-size: 4rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--green);
+      text-shadow: 0 0 24px rgba(0,255,180,0.5);
+    }
+    .sensor-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(0,255,180,0.5);
+      margin-bottom: 0.5rem;
+    }
+    .sensor-unit {
+      font-size: 1.4rem;
+      color: rgba(0,255,180,0.6);
+      margin-left: 4px;
+    }
+
+    /* SECTION CARDS */
+    .section-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+    }
+    .section-title {
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(0,180,255,0.6);
+      margin-bottom: 1.2rem;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* LCD INPUT */
+    .lcd-input {
+      background: rgba(0,255,180,0.04);
+      border: 1px solid rgba(0,255,180,0.2);
+      color: var(--green);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1.1rem;
+      width: 100%;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      letter-spacing: 0.05em;
+    }
+    .lcd-input:focus {
+      outline: none;
+      border-color: var(--green);
+      box-shadow: 0 0 14px rgba(0,255,180,0.2);
+    }
+    .lcd-input::placeholder { color: rgba(0,255,180,0.25); }
+
+    /* BUTTONS */
+    .btn-green {
+      background: linear-gradient(135deg, #00ffb4, #00c896);
+      color: #060c1a;
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 10px;
+      padding: 0.7rem 1.6rem;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn-green:hover { opacity: 0.85; transform: translateY(-1px); }
+    .btn-green:active { transform: translateY(0); }
+
+    .btn-red {
+      background: rgba(255,60,60,0.12);
+      color: #ff6b6b;
+      border: 1px solid rgba(255,60,60,0.3);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: 6px;
+      padding: 0.3rem 0.8rem;
+      cursor: pointer;
+      font-family: 'Share Tech Mono', monospace;
+      transition: background 0.2s;
+    }
+    .btn-red:hover { background: rgba(255,60,60,0.25); }
+
+    /* TABLE */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(0,180,255,0.6);
+      text-align: left;
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid rgba(0,255,180,0.1);
+    }
+    .data-table td {
+      padding: 0.75rem 1rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.82rem;
+      color: rgba(210, 255, 235, 0.8);
+      border-bottom: 1px solid rgba(0,255,180,0.05);
+    }
+    .data-table tr:hover td { background: rgba(0,255,180,0.03); }
+
+    /* STATUS DOT */
+    .dot-live { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--green); margin-right:6px; animation: blink 1.5s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+    /* TOAST */
+    #toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      background: rgba(0,255,180,0.12);
+      border: 1px solid rgba(0,255,180,0.3);
+      color: var(--green);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.82rem;
+      padding: 0.7rem 1.2rem;
+      border-radius: 10px;
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.3s, transform 0.3s;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* SCROLL */
+    .table-wrap { max-height: 360px; overflow-y: auto; }
+    .table-wrap::-webkit-scrollbar { width: 4px; }
+    .table-wrap::-webkit-scrollbar-track { background: transparent; }
+    .table-wrap::-webkit-scrollbar-thumb { background: rgba(0,255,180,0.2); border-radius: 4px; }
+
+    .char-count { font-size: 0.72rem; font-family: 'Share Tech Mono', monospace; color: rgba(0,255,180,0.4); text-align: right; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <span class="dot-live"></span>
+      <span class="text-xl font-bold tracking-wide" style="color:var(--green);">IoT Workshop</span>
+      <span class="mono text-xs hidden sm:block" style="color:rgba(0,255,180,0.35);">2026</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <span class="mono text-sm" style="color:rgba(0,180,255,0.7);">
+        Welcome, <span id="username" class="font-semibold" style="color:var(--blue);">...</span>
+      </span>
+      <a href="/logout" class="mono text-xs px-3 py-1.5 rounded-lg border"
+        style="border-color:rgba(255,80,80,0.3);color:#ff7b7b;"
+        onmouseover="this.style.background='rgba(255,80,80,0.1)'"
+        onmouseout="this.style.background='transparent'">
+        Logout
+      </a>
+    </div>
+  </nav>
+
+  <div class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+
+    <!-- ── SECTION 1: Sensor Cards ── -->
+    <div>
+      <p class="section-title"><span class="dot-live"></span>LIVE SENSOR DATA</p>
+      <div class="flex flex-wrap gap-5">
+
+        <!-- Temperature -->
+        <div class="sensor-card">
+          <p class="sensor-label">🌡 Temperature</p>
+          <div>
+            <span class="sensor-value" id="tempVal">--</span>
+            <span class="sensor-unit">°C</span>
+          </div>
+          <div class="mono mt-3 text-xs" style="color:rgba(0,255,180,0.35);">
+            <span id="tempDate">--</span> &nbsp;|&nbsp; <span id="tempTime">--</span>
+          </div>
+        </div>
+
+        <!-- Humidity -->
+        <div class="sensor-card" style="border-color:rgba(0,180,255,0.18);">
+          <p class="sensor-label" style="color:rgba(0,180,255,0.55);">💧 Humidity</p>
+          <div>
+            <span class="sensor-value" id="humVal" style="color:var(--blue);text-shadow:0 0 24px rgba(0,180,255,0.5);">--</span>
+            <span class="sensor-unit" style="color:rgba(0,180,255,0.6);">%</span>
+          </div>
+          <div class="mono mt-3 text-xs" style="color:rgba(0,180,255,0.35);">
+            Auto-refresh every 5s
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── SECTION 2: LCD Text ── -->
+    <div class="section-card">
+      <p class="section-title">📟 LCD DISPLAY TEXT</p>
+      <div class="flex flex-col sm:flex-row gap-3 items-start">
+        <div class="flex-1 w-full">
+          <input
+            id="lcdText"
+            class="lcd-input"
+            type="text"
+            maxlength="16"
+            placeholder="Max 16 characters..."
+            oninput="updateCount()"
+          />
+          <p class="char-count"><span id="charCount">0</span>/16 characters</p>
+        </div>
+        <button class="btn-green mt-0.5" onclick="saveLCDText()">Send to LCD</button>
+      </div>
+    </div>
+
+    <!-- ── SECTION 3: Data Table ── -->
+    <div class="section-card">
+      <div class="flex items-center justify-between mb-4">
+        <p class="section-title mb-0">📋 ALL SENSOR RECORDS</p>
+        <span class="mono text-xs" style="color:rgba(0,255,180,0.35);">
+          <span id="recordCount">0</span> records
+        </span>
+      </div>
+      <div class="table-wrap rounded-xl overflow-hidden border" style="border-color:rgba(0,255,180,0.1);">
+        <table class="data-table">
+          <thead style="position:sticky;top:0;background:rgba(6,14,30,0.98);z-index:2;">
+            <tr>
+              <th>#</th>
+              <th>Temperature</th>
+              <th>Humidity</th>
+              <th>Time</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr>
+              <td colspan="6" class="text-center" style="color:rgba(0,255,180,0.3);padding:2rem;">
+                Loading data...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script>
+    // ── Fetch session username ──────────────────────────────────
+    fetch('/session-user')
+      .then(r => r.json())
+      .then(d => { document.getElementById('username').textContent = d.name || 'User'; })
+      .catch(() => {});
+
+    // ── LCD char counter ──────────────────────────────────────
+    function updateCount() {
+      const val = document.getElementById('lcdText').value;
+      document.getElementById('charCount').textContent = val.length;
+    }
+
+    // ── Toast notification ─────────────────────────────────────
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    // ── Fetch latest sensor data ───────────────────────────────
+    async function fetchLatest() {
+      try {
+        const res = await fetch('/latest');
+        const d = await res.json();
+        document.getElementById('tempVal').textContent = d.temperature ?? '--';
+        document.getElementById('humVal').textContent  = d.humidity   ?? '--';
+        document.getElementById('tempDate').textContent = d.date || '--';
+        document.getElementById('tempTime').textContent = d.time || '--';
+      } catch (e) { console.error('Latest fetch error', e); }
+    }
+
+    // ── Fetch all records ──────────────────────────────────────
+    async function fetchTable() {
+      try {
+        const res = await fetch('/data');
+        const rows = await res.json();
+        document.getElementById('recordCount').textContent = rows.length;
+
+        const tbody = document.getElementById('tableBody');
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="color:rgba(0,255,180,0.3);padding:2rem;">No data yet. Send some sensor readings!</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows.map((r, i) => `
+          <tr>
+            <td style="color:rgba(0,255,180,0.4);">${i + 1}</td>
+            <td><span style="color:#00ffb4;font-weight:600;">${r.temperature}°C</span></td>
+            <td><span style="color:#00b4ff;font-weight:600;">${r.humidity}%</span></td>
+            <td>${r.time}</td>
+            <td>${r.date}</td>
+            <td>
+              <button class="btn-red" onclick="deleteRecord(${r.id})">Delete</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) { console.error('Table fetch error', e); }
+    }
+
+    // ── Delete record ──────────────────────────────────────────
+    async function deleteRecord(id) {
+      if (!confirm('Delete this record?')) return;
+      try {
+        const res = await fetch(`/delete/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast('✓ Record deleted');
+          fetchTable();
+          fetchLatest();
+        }
+      } catch (e) { showToast('Error deleting record'); }
+    }
+
+    // ── Save LCD text ──────────────────────────────────────────
+    async function saveLCDText() {
+      const text = document.getElementById('lcdText').value.trim();
+      if (!text) { showToast('Please enter some text first.'); return; }
+      try {
+        const res = await fetch('/save-text', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const d = await res.json();
+        if (res.ok) {
+          showToast(`✓ LCD text saved: "${d.text}"`);
+          document.getElementById('lcdText').value = '';
+          document.getElementById('charCount').textContent = '0';
+        } else {
+          showToast(d.error || 'Failed to save text.');
+        }
+      } catch (e) { showToast('Network error.'); }
+    }
+
+    // ── Initial load + auto-refresh every 5 seconds ────────────
+    fetchLatest();
+    fetchTable();
+    setInterval(() => { fetchLatest(); fetchTable(); }, 5000);
+  </script>
+</body>
+</html>
